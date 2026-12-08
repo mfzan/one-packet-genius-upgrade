@@ -20,17 +20,34 @@ ENTRY = (
 
 OUTPUT_PATH = "/output/entry.txt"
 
+MAX_CHARS = 180
+
+
+def validate_entry(line: str) -> str:
+    """Enforce the bounty contract: one non-empty line, at most
+    MAX_CHARS characters. Raises ValueError (not assert, so the check
+    cannot be silenced by running Python with -O). The entry text
+    itself is never altered."""
+    text = line.strip()
+    if not text:
+        raise ValueError("entry must not be empty or only whitespace")
+    if "\n" in text or "\r" in text:
+        raise ValueError("entry must be a single line")
+    if len(text) > MAX_CHARS:
+        raise ValueError(f"entry is {len(text)} characters, must be 1-{MAX_CHARS}")
+    return text
+
 
 def main() -> None:
-    assert 1 <= len(ENTRY) <= 180, f"entry is {len(ENTRY)} characters"
-    assert ENTRY.strip(), "entry must not be only whitespace"
+    entry = validate_entry(ENTRY)
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-        f.write(ENTRY)
+        f.write(entry)
     os.chmod(OUTPUT_PATH, 0o644)
     # Read it back: the file on disk must be byte-identical to the entry.
     with open(OUTPUT_PATH, "r", encoding="utf-8") as f:
-        assert f.read() == ENTRY, "written entry does not match"
+        if f.read() != entry:
+            raise ValueError("written entry does not match")
 
 
 if __name__ == "__main__":
